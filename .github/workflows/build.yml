@@ -1,5 +1,5 @@
 
-name: Build PocketSheet Game Boy
+name: Build PocketSheet Game Boy ROM
 
 on:
   workflow_dispatch:
@@ -14,26 +14,26 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Get ExpLoRe source
+      - name: Get PocketSheet source
         uses: actions/checkout@v4
 
       - name: Install GBDK-2020
         run: |
           sudo apt-get update
           sudo apt-get install -y wget unzip
-          wget -O gbdk.zip https://github.com/gbdk-2020/gbdk-2020/releases/latest/download/gbdk-linux64.tar.gz
+          wget -O gbdk.tar.gz https://github.com/gbdk-2020/gbdk-2020/releases/latest/download/gbdk-linux64.tar.gz
           mkdir gbdk
-          tar -xzf gbdk.zip -C gbdk
+          tar -xzf gbdk.tar.gz -C gbdk
 
-      - name: Compile ExpLoRe
+      - name: Compile PocketSheet
         run: |
           LCC=$(find gbdk -type f -name lcc | head -n 1)
           chmod +x "$LCC"
-          "$LCC" -o ExpLoRe.gb main.c
-          test -s ExpLoRe.gb
+          "$LCC" -o PocketSheet.gb main.c
+          test -s PocketSheet.gb
 
-      - name: Upload ROM
+      - name: Upload PocketSheet ROM
         uses: actions/upload-artifact@v4
         with:
-          name: ExpLoRe-GameBoy-ROM
-          path: ExpLoRe.gb
+          name: PocketSheet-GameBoy-ROM
+          path: PocketSheet.gb
