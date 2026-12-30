@@ -1,10 +1,11 @@
-name: Build PocketSheet GB
+
+name: Build PocketSheet Game Boy
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - main
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -12,80 +13,27 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout Repository
+      - name: Get ExpLoRe source
         uses: actions/checkout@v4
 
-      - name: Install Dependencies
+      - name: Install GBDK-2020
         run: |
           sudo apt-get update
-          sudo apt-get install -y curl jq tar gzip
+          sudo apt-get install -y wget unzip
+          wget -O gbdk.zip https://github.com/gbdk-2020/gbdk-2020/releases/latest/download/gbdk-linux64.tar.gz
+          mkdir gbdk
+          tar -xzf gbdk.zip -C gbdk
 
-      - name: Download GBDK
-        shell: bash
+      - name: Compile ExpLoRe
         run: |
-          set -euo pipefail
-
-          API="https://api.github.com/repos/gbdk-2020/gbdk-2020/releases/tags/gbdk-4.6.0"
-
-          echo "Fetching GBDK release information..."
-
-          curl -fsSL "$API" -o release.json
-
-          URL=$(jq -r '
-            .assets[]
-            | select(.name == "gbdk-linux64.tar.gz")
-            | .browser_download_url
-          ' release.json)
-
-          if [ -z "$URL" ] || [ "$URL" = "null" ]; then
-            echo "Linux archive not found."
-            echo "Available assets:"
-            jq -r '.assets[].name' release.json
-            exit 1
-          fi
-
-          echo "Downloading: $URL"
-
-          curl -fL --retry 3 "$URL" -o gbdk.tar.gz
-
-          tar -xzf gbdk.tar.gz
-
-      - name: Configure GBDK
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          LCC=$(find "$PWD" -type f -name lcc -path "*/bin/lcc" -print -quit)
-
-          if [ -z "$LCC" ]; then
-            echo "GBDK compiler not found!"
-            exit 1
-          fi
-
-          GBDK_HOME="$(dirname "$(dirname "$LCC")")"
-
-          echo "GBDK_HOME=$GBDK_HOME" >> "$GITHUB_ENV"
-          echo "$GBDK_HOME/bin" >> "$GITHUB_PATH"
-
-          "$LCC" -v
-
-      - name: Compile PocketSheet
-        run: |
-          set -euo pipefail
-
-          test -f main.c
-
-          lcc -o PocketSheet.gb main.c
-
-          test -s PocketSheet.gb
-
-          ls -lh PocketSheet.gb
+          LCC=$(find gbdk -type f -name lcc | head -n 1)
+          chmod +x "$LCC"
+          "$LCC" -o ExpLoRe.gb main.c
+          test -s ExpLoRe.gb
 
       - name: Upload ROM
         uses: actions/upload-artifact@v4
         with:
-          name: PocketSheet-GB
-          path: PocketSheet.gb
-          if-no-files-found: error
+          name: ExpLoRe-GameBoy-ROM
+          path: ExpLoRe.gb
